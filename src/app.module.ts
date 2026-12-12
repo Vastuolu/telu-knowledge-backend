@@ -9,6 +9,8 @@ import { AuthModule } from './auth/auth.module.js';
 import { ArticlesModule } from './articles/articles.module.js';
 import { UploadsModule } from './uploads/uploads.module.js';
 import { AiModule } from './ai/ai.module.js';
+import { ProfileModule } from './profile/profile.module.js';
+import { ForumsModule } from './forums/forums.module.js';
 
 @Module({
   imports: [
@@ -31,6 +33,8 @@ import { AiModule } from './ai/ai.module.js';
     ArticlesModule,
     UploadsModule,
     AiModule,
+    ProfileModule,
+    ForumsModule,
   ],
   controllers: [AppController],
   providers: [
