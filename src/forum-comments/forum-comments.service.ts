@@ -21,6 +21,8 @@ type CommentWithAuthor = Prisma.ForumCommentGetPayload<{
   include: typeof COMMENT_INCLUDE;
 }>;
 
+const DEFAULT_AVATAR_COLOR = '#E53E3E';
+
 @Injectable()
 export class ForumCommentsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -172,7 +174,7 @@ export class ForumCommentsService {
     }
   }
 
-  private toDto(comment: CommentWithAuthor): ForumCommentDto {
+    private toDto(comment: CommentWithAuthor): ForumCommentDto {
     return {
       id: comment.id,
       postId: comment.postId,
@@ -180,12 +182,15 @@ export class ForumCommentsService {
       parentId: comment.parentId,
       content: comment.content,
       score: comment.score,
+      userVote: 0,
       createdAt: comment.createdAt.toISOString(),
       updatedAt: comment.updatedAt.toISOString(),
       author: {
         id: comment.author.id,
         displayName: comment.author.displayName,
         avatarUrl: comment.author.avatarUrl,
+        avatarColor: DEFAULT_AVATAR_COLOR,
+        username: null,
       },
     };
   }
