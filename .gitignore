@@ -6,6 +6,9 @@
 # TypeScript build cache
 *.tsbuildinfo
 
+# AI agent instructions (local only)
+AGENTS.md
+
 # Logs
 logs
 *.log
