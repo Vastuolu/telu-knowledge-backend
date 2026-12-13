@@ -39,8 +39,12 @@ model Profile {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   articles   Article[]
-  forums     Forum[]     @relation("ForumCreator")
-  forumPosts ForumPost[] @relation("ForumPostAuthor")
+  forums     Forum[]           @relation("ForumCreator")
+  forumPosts ForumPost[]       @relation("ForumPostAuthor")
+  comments   ForumComment[]    @relation("ForumCommentAuthor")
+  reposts    ForumPostRepost[] @relation("ProfileReposts")
+  following  Follow[]          @relation("ProfileFollowing")
+  followers  Follow[]          @relation("ProfileFollowers")
 
   @@map("profiles")
 }
@@ -89,11 +93,61 @@ model ForumPost {
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
 
-  forum  Forum   @relation(fields: [forumId], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  author Profile @relation("ForumPostAuthor", fields: [authorId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  forum    Forum             @relation(fields: [forumId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  author   Profile           @relation("ForumPostAuthor", fields: [authorId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  comments ForumComment[]
+  reposts  ForumPostRepost[]
 
   @@index([forumId, createdAt(sort: Desc), id(sort: Desc)])
   @@index([authorId])
   @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@map("forum_posts")
+}
+
+model ForumComment {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  postId    String   @map("post_id") @db.Uuid
+  authorId  String   @map("author_id") @db.Uuid
+  parentId  String?  @map("parent_id") @db.Uuid
+  content   String
+  score     Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  post    ForumPost      @relation(fields: [postId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  author  Profile        @relation("ForumCommentAuthor", fields: [authorId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  parent  ForumComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  replies ForumComment[] @relation("CommentReplies")
+
+  @@index([postId, createdAt])
+  @@index([parentId])
+  @@map("forum_comments")
+}
+
+model ForumPostRepost {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  postId    String   @map("post_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  post ForumPost @relation(fields: [postId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user Profile   @relation("ProfileReposts", fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([postId, userId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("forum_post_reposts")
+}
+
+model Follow {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  followerId  String   @map("follower_id") @db.Uuid
+  followingId String   @map("following_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  follower  Profile @relation("ProfileFollowing", fields: [followerId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  following Profile @relation("ProfileFollowers", fields: [followingId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([followerId, followingId])
+  @@index([followerId, createdAt(sort: Desc)])
+  @@map("follows")
 }
