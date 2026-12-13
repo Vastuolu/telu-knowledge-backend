@@ -34,3 +34,14 @@ export interface ForumPostDto {
   updatedAt: string;
   author: ForumPostAuthorDto;
 }
+
+export interface ToggleForumPostRepostDto {
+  isReposted: boolean;
+  repostsCount: number;
+}
+
+export interface ToggleForumPostLikeDto {
+  isLiked: boolean;
+  likesCount: number;
+  score: number;
+}

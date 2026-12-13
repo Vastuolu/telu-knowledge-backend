@@ -178,3 +178,60 @@ export class MyArticlesListResponseDto extends ApiSuccessResponseDto {
   data: MyArticlesListDataDto;
 }
 
+export class ToggleBookmarkDataDto {
+  @ApiProperty({ example: true })
+  isBookmarked: boolean;
+
+  @ApiProperty({ example: 1 })
+  bookmarksCount: number;
+}
+
+export class ToggleBookmarkResponseDto extends ApiSuccessResponseDto {
+  @ApiProperty({ example: 200 })
+  declare statusCode: number;
+
+  @ApiProperty({ example: 'Artikel berhasil disimpan ke koleksi' })
+  declare message: string;
+
+  @ApiProperty({ type: () => ToggleBookmarkDataDto })
+  data: ToggleBookmarkDataDto;
+}
+
+export class ToggleLikeDataDto {
+  @ApiProperty({ example: true })
+  isLiked: boolean;
+
+  @ApiProperty({ example: 1 })
+  likesCount: number;
+}
+
+export class ToggleLikeResponseDto extends ApiSuccessResponseDto {
+  @ApiProperty({ example: 200 })
+  declare statusCode: number;
+
+  @ApiProperty({ example: 'Menyukai artikel' })
+  declare message: string;
+
+  @ApiProperty({ type: () => ToggleLikeDataDto })
+  data: ToggleLikeDataDto;
+}
+
+export class ToggleRepostDataDto {
+  @ApiProperty({ example: true })
+  isReposted: boolean;
+
+  @ApiProperty({ example: 1 })
+  repostsCount: number;
+}
+
+export class ToggleRepostResponseDto extends ApiSuccessResponseDto {
+  @ApiProperty({ example: 200 })
+  declare statusCode: number;
+
+  @ApiProperty({ example: 'Artikel berhasil dibagikan ulang' })
+  declare message: string;
+
+  @ApiProperty({ type: () => ToggleRepostDataDto })
+  data: ToggleRepostDataDto;
+}
+

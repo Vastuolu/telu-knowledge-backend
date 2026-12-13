@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -37,7 +38,30 @@ export class ProfileController {
 
   @Get('me')
   getMyProfile(@GetUser() user: User) {
-    return this.profileService.getProfileById(user.id);
+    return this.profileService.getMyProfile(user);
+  }
+
+  @Get('me/followers')
+  getMyFollowers(@GetUser() user: User) {
+    return this.profileService.getMyFollowers(user.id);
+  }
+
+  @Get('me/following')
+  getMyFollowing(@GetUser() user: User) {
+    return this.profileService.getMyFollowing(user.id);
+  }
+
+  @Get('recommendations')
+  getWriterRecommendations(@GetUser() user: User) {
+    return this.profileService.getWriterRecommendations(user.id);
+  }
+
+  @Get(':id/reposts')
+  getProfileReposts(
+    @GetUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.profileService.getProfileReposts(user.id, id);
   }
 
   @Get(':id')
@@ -70,5 +94,14 @@ export class ProfileController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.profileService.deleteProfile(user.id, id);
+  }
+
+  @Post(':id/follow')
+  @HttpCode(200)
+  toggleFollow(
+    @GetUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.profileService.toggleFollow(user.id, id);
   }
 }
