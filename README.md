@@ -90,6 +90,7 @@ Agar fitur autentikasi dan pengiriman email berjalan sempurna, lakukan langkah-l
 5. **Setup Skema Database (PostgreSQL)**:
    - Buka menu **SQL Editor** di Supabase Dashboard.
    - Jalankan seluruh isi skema dari [`docs/db/001_profiles_articles.sql`](docs/db/001_profiles_articles.sql) untuk membuat tabel `profiles` dan `articles`, trigger sinkronisasi user auth ke profil, indeks query, serta kebijakan Row Level Security (RLS).
+   - Lanjutkan dengan [`docs/db/002_forums_posts.sql`](docs/db/002_forums_posts.sql) untuk membuat tabel `forums` dan `forum_posts` beserta trigger `updated_at`, indeks, dan RLS.
 
 ---
 
@@ -120,13 +121,30 @@ Seluruh endpoint berada di bawah global prefix `/api` dan mengembalikan format e
 | `PATCH` | `/api/articles/:id` | Bearer JWT | 120 / menit | Partial update / autosave artikel milik sendiri (menghitung ulang `excerpt` 160 karakter & `readingTimeMinutes`). |
 | `POST` | `/api/articles/:id/publish` | Bearer JWT | 60 / menit (default) | Mempublikasikan artikel milik sendiri secara idempoten (wajib memiliki `title` 1–150 karakter dan `content` berisi minimal satu teks non-kosong). |
 
-### 3. Modul Uploads (`/api/uploads`)
+### 3. Modul Forum Posts (`/api/forums/:forumId/posts` & `/api/forum-posts`)
+
+| Method | Path | Auth | Rate Limit | Deskripsi |
+|---|---|---|---|---|
+| `POST` | `/api/forums/:forumId/posts` | Bearer JWT | 60 / menit (default) | Membuat postingan baru atas nama pengguna login. `forumId` menerima UUID atau slug forum (404 bila tidak ada). |
+| `GET` | `/api/forums/:forumId/posts` | Bearer JWT | 60 / menit (default) | Daftar postingan dalam forum, urut `created_at DESC, id DESC`. |
+| `GET` | `/api/forum-posts` | Bearer JWT | 60 / menit (default) | Daftar seluruh postingan forum lintas forum (feed). |
+| `GET` | `/api/forum-posts/:postId` | Bearer JWT | 60 / menit (default) | Detail satu postingan berdasarkan ID-nya. |
+| `PATCH` | `/api/forum-posts/:postId` | Bearer JWT | 120 / menit | Patch parsial oleh penulis (`title`, `content`, `flair`, `tags`, `coverImageUrl`, `imageCaption`). |
+| `DELETE` | `/api/forum-posts/:postId` | Bearer JWT | 60 / menit (default) | Hapus postingan milik sendiri dan kurangi `forums.post_count`. |
+
+Pola path mengikuti konvensi resource bersarang: operasi yang butuh konteks forum (create, list) berada di bawah `/api/forums/:forumId/posts`, sedangkan operasi yang hanya butuh ID postingan memakai resource kanoniknya, `/api/forum-posts/:postId`.
+
+Hanya penulis yang boleh mengubah/menghapus postingan (403 untuk pengguna lain). Postingan berstatus `terkunci` tidak dapat disunting.
+
+> Modul ini **tidak didaftarkan ke Swagger** (`@ApiExcludeController()`), jadi endpoint-nya tidak muncul di `/api/docs` maupun `openapi.json`. Kontrak lengkap (body, respons, kode error, dan cara memasang kembali dekorator Swagger) ada di [`docs/api/forum-posts.md`](docs/api/forum-posts.md).
+
+### 4. Modul Uploads (`/api/uploads`)
 
 | Method | Path | Auth | Rate Limit | Deskripsi |
 |---|---|---|---|---|
 | `POST` | `/api/uploads/article-image` | Bearer JWT | 20 / menit | Unggah gambar artikel (`multipart/form-data` field `file`, maks. 4MB, validasi magic bytes `png`/`jpeg`/`webp`/`gif`). Mengembalikan `{ url, path }`. |
 
-### 4. Modul AI (`/api/ai`)
+### 5. Modul AI (`/api/ai`)
 
 | Method | Path | Auth | Rate Limit | Deskripsi |
 |---|---|---|---|---|

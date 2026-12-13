@@ -1381,6 +1381,114 @@
         "tags": [
           "Articles"
         ]
+      },
+      "delete": {
+        "description": "Menghapus artikel berdasarkan ID milik pengguna yang sedang login.",
+        "operationId": "ArticlesController_deleteArticle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID artikel",
+            "schema": {
+              "example": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Artikel berhasil dihapus"
+          },
+          "401": {
+            "description": "Token tidak dikirim atau tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                },
+                "examples": {
+                  "missingToken": {
+                    "summary": "Token tidak dikirim",
+                    "value": {
+                      "statusCode": 401,
+                      "message": "Access token tidak ditemukan",
+                      "isError": true,
+                      "data": null
+                    }
+                  },
+                  "invalidToken": {
+                    "summary": "Token tidak valid / kedaluwarsa",
+                    "value": {
+                      "statusCode": 401,
+                      "message": "Access token tidak valid",
+                      "isError": true,
+                      "data": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Artikel tidak ditemukan atau bukan milik pengguna",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "message": "Artikel tidak ditemukan",
+                  "isError": true,
+                  "data": null
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak permintaan (rate limit terlampaui)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                },
+                "example": {
+                  "statusCode": 429,
+                  "message": "Terlalu banyak permintaan, silakan coba beberapa saat lagi.",
+                  "isError": true,
+                  "data": null
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan tak terduga di server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "message": "Internal server error",
+                  "isError": true,
+                  "data": null
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hapus artikel milik sendiri",
+        "tags": [
+          "Articles"
+        ]
       }
     },
     "/api/articles/{id}/publish": {
@@ -1514,6 +1622,123 @@
           }
         ],
         "summary": "Publikasikan artikel",
+        "tags": [
+          "Articles"
+        ]
+      }
+    },
+    "/api/articles/{id}/unpublish": {
+      "post": {
+        "description": "Mengubah status artikel milik sendiri dari published kembali menjadi draft.",
+        "operationId": "ArticlesController_unpublishArticle",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "UUID artikel",
+            "schema": {
+              "example": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Publikasi artikel berhasil dibatalkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishArticleResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak dikirim atau tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                },
+                "examples": {
+                  "missingToken": {
+                    "summary": "Token tidak dikirim",
+                    "value": {
+                      "statusCode": 401,
+                      "message": "Access token tidak ditemukan",
+                      "isError": true,
+                      "data": null
+                    }
+                  },
+                  "invalidToken": {
+                    "summary": "Token tidak valid / kedaluwarsa",
+                    "value": {
+                      "statusCode": 401,
+                      "message": "Access token tidak valid",
+                      "isError": true,
+                      "data": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Artikel tidak ditemukan atau bukan milik pengguna",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                },
+                "example": {
+                  "statusCode": 404,
+                  "message": "Artikel tidak ditemukan",
+                  "isError": true,
+                  "data": null
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak permintaan (rate limit terlampaui)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                },
+                "example": {
+                  "statusCode": 429,
+                  "message": "Terlalu banyak permintaan, silakan coba beberapa saat lagi.",
+                  "isError": true,
+                  "data": null
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan tak terduga di server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                },
+                "example": {
+                  "statusCode": 500,
+                  "message": "Internal server error",
+                  "isError": true,
+                  "data": null
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Batalkan publikasi artikel",
         "tags": [
           "Articles"
         ]
@@ -1827,6 +2052,341 @@
         "summary": "Bantuan penulisan AI (Telu)",
         "tags": [
           "AI"
+        ]
+      }
+    },
+    "/api/profiles": {
+      "post": {
+        "operationId": "ProfileController_createProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Profiles"
+        ]
+      },
+      "get": {
+        "operationId": "ProfileController_getAllProfiles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Profiles"
+        ]
+      }
+    },
+    "/api/profiles/me": {
+      "get": {
+        "operationId": "ProfileController_getMyProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Profiles"
+        ]
+      },
+      "patch": {
+        "operationId": "ProfileController_updateMyProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Profiles"
+        ]
+      },
+      "delete": {
+        "operationId": "ProfileController_deleteMyProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Profiles"
+        ]
+      }
+    },
+    "/api/profiles/{id}": {
+      "get": {
+        "operationId": "ProfileController_getProfileById",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Profiles"
+        ]
+      },
+      "patch": {
+        "operationId": "ProfileController_updateProfileById",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Profiles"
+        ]
+      },
+      "delete": {
+        "operationId": "ProfileController_deleteProfileById",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Profiles"
+        ]
+      }
+    },
+    "/api/forums": {
+      "post": {
+        "operationId": "ForumsController_createForum",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateForumDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Forums"
+        ]
+      },
+      "get": {
+        "operationId": "ForumsController_getAllForums",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Forums"
+        ]
+      }
+    },
+    "/api/forums/{id}": {
+      "get": {
+        "operationId": "ForumsController_getForumById",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Forums"
+        ]
+      },
+      "patch": {
+        "operationId": "ForumsController_updateForum",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateForumDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Forums"
+        ]
+      },
+      "delete": {
+        "operationId": "ForumsController_deleteForum",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Forums"
         ]
       }
     }
@@ -2840,6 +3400,22 @@
           "isError",
           "data"
         ]
+      },
+      "CreateProfileDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateProfileDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateForumDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateForumDto": {
+        "type": "object",
+        "properties": {}
       }
     }
   }
