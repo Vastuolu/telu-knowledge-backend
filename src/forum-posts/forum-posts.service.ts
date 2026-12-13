@@ -104,6 +104,24 @@ export class ForumPostsService {
     );
   }
 
+    async listRepostedPosts(userId: string) {
+    const reposts = await this.prisma.forumPostRepost.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      include: { post: { include: POST_INCLUDE } },
+    });
+
+    return ResponseHelper.success(
+      200,
+      'Daftar postingan yang di-repost berhasil diambil',
+      reposts.map((repost) => ({
+        ...this.toDto(repost.post),
+        isReposted: true,
+        repostedAt: repost.createdAt.toISOString(),
+      })),
+    );
+  }
+
   async getPost(postId: string) {
     const post = await this.findPostOrFail(postId);
 
