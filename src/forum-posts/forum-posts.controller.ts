@@ -46,6 +46,11 @@ export class ForumPostsController {
     return this.forumPostsService.listRepostedPosts(user.id);
   }
 
+    @Get('profiles/:userId/reposts')
+  listUserReposts(@Param('userId', ParseUUIDPipe) userId: string) {
+    return this.forumPostsService.listRepostedPosts(userId);
+  }
+
   @Get('forum-posts/:postId')
 
   @Get('forum-posts/:postId')
