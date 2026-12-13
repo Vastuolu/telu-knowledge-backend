@@ -9,6 +9,12 @@ import { AuthModule } from './auth/auth.module.js';
 import { ArticlesModule } from './articles/articles.module.js';
 import { UploadsModule } from './uploads/uploads.module.js';
 import { AiModule } from './ai/ai.module.js';
+import { ProfileModule } from './profile/profile.module.js';
+import { ForumsModule } from './forums/forums.module.js';
+import { ForumPostsModule } from './forum-posts/forum-posts.module.js';
+import { PrismaModule } from './prisma/prisma.module.js';
+import { ForumCommentsModule } from './forum-comments/forum-comments.module.js';
+import { FollowsModule } from './follows/follows.module.js';
 
 @Module({
   imports: [
@@ -26,11 +32,19 @@ import { AiModule } from './ai/ai.module.js';
         },
       ],
     }),
+    PrismaModule,
     SupabaseModule,
     AuthModule,
     ArticlesModule,
     UploadsModule,
     AiModule,
+    ProfileModule,
+    ForumsModule,
+    ForumPostsModule,
+    ForumPostsModule,
+    ForumCommentsModule,
+    ForumCommentsModule,
+    FollowsModule,
   ],
   controllers: [AppController],
   providers: [
