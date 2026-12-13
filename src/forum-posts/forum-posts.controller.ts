@@ -41,6 +41,13 @@ export class ForumPostsController {
     return this.forumPostsService.listAllPosts();
   }
 
+  @Get('forum-posts/reposted')
+  listRepostedPosts(@GetUser() user: User) {
+    return this.forumPostsService.listRepostedPosts(user.id);
+  }
+
+  @Get('forum-posts/:postId')
+
   @Get('forum-posts/:postId')
   getPost(@Param('postId', ParseUUIDPipe) postId: string) {
     return this.forumPostsService.getPost(postId);
