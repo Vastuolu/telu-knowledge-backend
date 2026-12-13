@@ -13,7 +13,7 @@ import { FollowsService } from './follows.service.js';
 export class FollowsController {
   constructor(private readonly followsService: FollowsService) {}
 
-    @Get('me/following')
+  @Get('me/following')
   getMyFollowing(@GetUser() user: User) {
     return this.followsService.getFollowing(user.id, user.id);
   }
