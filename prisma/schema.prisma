@@ -1,0 +1,240 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  runtime             = "nodejs"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Article {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authorId           String    @map("author_id") @db.Uuid
+  title              String    @default("")
+  subtitle           String    @default("")
+  coverImageUrl      String?   @map("cover_image_url")
+  content            Json      @default("{\"type\": \"doc\", \"content\": []}")
+  excerpt            String    @default("")
+  readingTimeMinutes Int       @default(1) @map("reading_time_minutes")
+  status             String    @default("draft")
+  slug               String?   @unique
+  publishedAt        DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  author    Profile           @relation(fields: [authorId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  bookmarks ArticleBookmark[]
+  likes     ArticleLike[]
+  reposts   ArticleRepost[]
+
+  @@index([authorId, status, updatedAt(sort: Desc), id(sort: Desc)], map: "articles_author_status_idx")
+  @@index([publishedAt(sort: Desc)], map: "articles_published_idx")
+  @@map("articles")
+}
+
+model Profile {
+  id          String   @id @db.Uuid
+  displayName String   @map("display_name")
+  avatarUrl   String?  @map("avatar_url")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  articles         Article[]
+  forums           Forum[]           @relation("ForumCreator")
+  forumPosts       ForumPost[]       @relation("ForumPostAuthor")
+  comments         ForumComment[]    @relation("ForumCommentAuthor")
+  articleBookmarks ArticleBookmark[]
+  articleLikes     ArticleLike[]
+  articleReposts   ArticleRepost[]
+  forumPostLikes   ForumPostLike[]
+  reposts          ForumPostRepost[] @relation("ProfileReposts")
+  forumMemberships ForumMember[]
+  following        Follow[]          @relation("ProfileFollowing")
+  followers        Follow[]          @relation("ProfileFollowers")
+
+  @@map("profiles")
+}
+
+model Forum {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  creatorId   String   @map("creator_id") @db.Uuid
+  name        String
+  slug        String   @unique
+  description String   @default("")
+  category    String   @default("Umum")
+  visibility  String   @default("publik")
+  avatarUrl   String?  @map("avatar_url")
+  avatarColor String   @default("#EA5753") @map("avatar_color")
+  bannerUrl   String?  @map("banner_url")
+  memberCount Int      @default(0) @map("member_count")
+  postCount   Int      @default(0) @map("post_count")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  creator Profile       @relation("ForumCreator", fields: [creatorId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  posts   ForumPost[]
+  members ForumMember[]
+
+  @@index([creatorId])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@map("forums")
+}
+
+model ForumPost {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  forumId       String   @map("forum_id") @db.Uuid
+  authorId      String   @map("author_id") @db.Uuid
+  title         String
+  content       String
+  callout       String?
+  coverImageUrl String?  @map("cover_image_url")
+  imageCaption  String?  @map("image_caption")
+  flair         String?
+  tags          String[] @default([])
+  status        String   @default("aktif")
+  isHighlighted Boolean  @default(false) @map("is_highlighted")
+  score         Int      @default(0)
+  likesCount    Int      @default(0) @map("likes_count")
+  commentsCount Int      @default(0) @map("comments_count")
+  repostsCount  Int      @default(0) @map("reposts_count")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  forum    Forum             @relation(fields: [forumId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  author   Profile           @relation("ForumPostAuthor", fields: [authorId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  comments ForumComment[]
+  likes    ForumPostLike[]
+  reposts  ForumPostRepost[]
+
+  @@index([forumId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([authorId])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@map("forum_posts")
+}
+
+model ForumComment {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  postId    String   @map("post_id") @db.Uuid
+  authorId  String   @map("author_id") @db.Uuid
+  parentId  String?  @map("parent_id") @db.Uuid
+  content   String
+  score     Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  post    ForumPost      @relation(fields: [postId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  author  Profile        @relation("ForumCommentAuthor", fields: [authorId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  parent  ForumComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  replies ForumComment[] @relation("CommentReplies")
+
+  @@index([postId, createdAt])
+  @@index([parentId])
+  @@map("forum_comments")
+}
+
+model ArticleBookmark {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  articleId String   @map("article_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user    Profile @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([articleId, userId])
+  @@index([articleId])
+  @@index([userId])
+  @@map("article_bookmarks")
+}
+
+model ArticleLike {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  articleId String   @map("article_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user    Profile @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([articleId, userId])
+  @@index([articleId])
+  @@index([userId])
+  @@map("article_likes")
+}
+
+model ArticleRepost {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  articleId String   @map("article_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user    Profile @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([articleId, userId])
+  @@index([articleId])
+  @@index([userId])
+  @@map("article_reposts")
+}
+
+model ForumPostLike {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  postId    String   @map("post_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  post ForumPost @relation(fields: [postId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user Profile   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([postId, userId])
+  @@index([postId])
+  @@index([userId])
+  @@map("forum_post_likes")
+}
+
+model ForumPostRepost {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  postId    String   @map("post_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  post ForumPost @relation(fields: [postId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user Profile   @relation("ProfileReposts", fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([postId, userId])
+  @@index([postId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("forum_post_reposts")
+}
+
+model ForumMember {
+  id       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  forumId  String   @map("forum_id") @db.Uuid
+  userId   String   @map("user_id") @db.Uuid
+  role     String   @default("member")
+  joinedAt DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+
+  forum Forum   @relation(fields: [forumId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  user  Profile @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([forumId, userId])
+  @@index([forumId])
+  @@index([userId])
+  @@map("forum_members")
+}
+model Follow {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  followerId  String   @map("follower_id") @db.Uuid
+  followingId String   @map("following_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  follower  Profile @relation("ProfileFollowing", fields: [followerId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  following Profile @relation("ProfileFollowers", fields: [followingId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([followerId, followingId])
+  @@index([followerId, createdAt(sort: Desc)])
+  @@index([followingId])
+  @@map("follows")
+}
