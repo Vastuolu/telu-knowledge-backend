@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -52,5 +53,17 @@ export class ForumsController {
   @Delete(':id')
   deleteForum(@GetUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     return this.forumsService.deleteForum(user.id, id);
+  }
+
+  @Post(':id/join')
+  @HttpCode(200)
+  joinForum(@GetUser() user: User, @Param('id') id: string) {
+    return this.forumsService.joinForum(user.id, id);
+  }
+
+  @Delete(':id/join')
+  @HttpCode(200)
+  leaveForum(@GetUser() user: User, @Param('id') id: string) {
+    return this.forumsService.leaveForum(user.id, id);
   }
 }

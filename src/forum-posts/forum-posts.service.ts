@@ -9,7 +9,11 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { ResponseHelper } from '../common/helpers/response.helper.js';
 import { CreateForumPostDto } from './dto/create-forum-post.dto.js';
 import { UpdateForumPostDto } from './dto/update-forum-post.dto.js';
-import type { ForumPostDto } from './dto/forum-post-response.dto.js';
+import type {
+  ForumPostDto,
+  ToggleForumPostLikeDto,
+  ToggleForumPostRepostDto,
+} from './dto/forum-post-response.dto.js';
 
 const POST_INCLUDE = {
   author: {
@@ -184,6 +188,105 @@ export class ForumPostsService {
     });
 
     return ResponseHelper.success(200, 'Postingan berhasil dihapus', null);
+  }
+
+  async toggleRepost(userId: string, postId: string) {
+    await this.findPostOrFail(postId);
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.forumPostRepost.findUnique({
+        where: { postId_userId: { postId, userId } },
+      });
+
+      let isReposted: boolean;
+      if (existing) {
+        await tx.forumPostRepost.delete({ where: { id: existing.id } });
+        isReposted = false;
+      } else {
+        await tx.forumPostRepost.create({
+          data: { postId, userId },
+        });
+        isReposted = true;
+      }
+
+      const repostsCount = await tx.forumPostRepost.count({
+        where: { postId },
+      });
+
+      await tx.forumPost.update({
+        where: { id: postId },
+        data: { repostsCount },
+      });
+
+      return { isReposted, repostsCount } satisfies ToggleForumPostRepostDto;
+    });
+
+    return ResponseHelper.success(
+      200,
+      result.isReposted ? 'Postingan di-repost' : 'Repost dibatalkan',
+      result,
+    );
+  }
+
+  async getRepostStatus(userId: string, postId: string) {
+    await this.findPostOrFail(postId);
+
+    const [existing, repostsCount] = await Promise.all([
+      this.prisma.forumPostRepost.findUnique({
+        where: { postId_userId: { postId, userId } },
+      }),
+      this.prisma.forumPostRepost.count({
+        where: { postId },
+      }),
+    ]);
+
+    return ResponseHelper.success(200, 'Status repost berhasil diambil', {
+      isReposted: Boolean(existing),
+      repostsCount,
+    } satisfies ToggleForumPostRepostDto);
+  }
+
+  async toggleLike(userId: string, postId: string) {
+    const post = await this.findPostOrFail(postId);
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.forumPostLike.findUnique({
+        where: { postId_userId: { postId, userId } },
+      });
+
+      let isLiked: boolean;
+      if (existing) {
+        await tx.forumPostLike.delete({ where: { id: existing.id } });
+        isLiked = false;
+      } else {
+        await tx.forumPostLike.create({
+          data: { postId, userId },
+        });
+        isLiked = true;
+      }
+
+      const likesCount = await tx.forumPostLike.count({
+        where: { postId },
+      });
+      const score = Math.max(0, post.score + (isLiked ? 1 : -1));
+
+      await tx.forumPost.update({
+        where: { id: postId },
+        data: { likesCount, score },
+      });
+
+      return {
+        isLiked,
+        likesCount,
+        score,
+      } satisfies ToggleForumPostLikeDto;
+    });
+
+    return ResponseHelper.success(
+      200,
+      result.isLiked ? 'Menyukai postingan' : 'Batal menyukai postingan',
+      result,
+    );
   }
 
   private async findForumOrFail(forumIdOrSlug: string) {

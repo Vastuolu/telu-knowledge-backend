@@ -42,6 +42,9 @@ import {
   CreateArticleResponseDto,
   MyArticlesListResponseDto,
   PublishArticleResponseDto,
+  ToggleBookmarkResponseDto,
+  ToggleLikeResponseDto,
+  ToggleRepostResponseDto,
   UpdateArticleResponseDto,
 } from './dto/article-response.dto.js';
 
@@ -352,6 +355,87 @@ export class ArticlesController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.articlesService.deleteArticle(user.id, id);
+  }
+
+  @Post(':id/bookmark')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Simpan atau hapus simpanan artikel (bookmark)',
+    description:
+      'Menyimpan artikel ke koleksi atau menghapusnya jika sudah disimpan (toggle).',
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'UUID artikel',
+    example: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+  })
+  @ApiOkResponse({
+    description: 'Status simpan artikel berhasil diperbarui',
+    type: ToggleBookmarkResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: 'Artikel tidak ditemukan',
+    type: ApiErrorResponseDto,
+    example: ARTICLE_NOT_FOUND_EXAMPLE,
+  })
+  toggleBookmark(
+    @GetUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.articlesService.toggleBookmark(user.id, id);
+  }
+
+  @Post(':id/like')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Sukai atau batal sukai artikel',
+    description:
+      'Menyukai artikel atau membatalkannya jika sudah disukai (toggle).',
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'UUID artikel',
+    example: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+  })
+  @ApiOkResponse({
+    description: 'Status suka artikel berhasil diperbarui',
+    type: ToggleLikeResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: 'Artikel tidak ditemukan',
+    type: ApiErrorResponseDto,
+    example: ARTICLE_NOT_FOUND_EXAMPLE,
+  })
+  toggleLike(@GetUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
+    return this.articlesService.toggleLike(user.id, id);
+  }
+
+  @Post(':id/repost')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Repost atau batal repost artikel',
+    description:
+      'Membagikan ulang artikel atau membatalkan repost jika sudah di-repost (toggle).',
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'UUID artikel',
+    example: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+  })
+  @ApiOkResponse({
+    description: 'Status repost artikel berhasil diperbarui',
+    type: ToggleRepostResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: 'Artikel tidak ditemukan',
+    type: ApiErrorResponseDto,
+    example: ARTICLE_NOT_FOUND_EXAMPLE,
+  })
+  toggleRepost(
+    @GetUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.articlesService.toggleRepost(user.id, id);
   }
 }
 

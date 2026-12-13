@@ -377,6 +377,138 @@ export class ArticlesService {
     return ResponseHelper.success(200, 'Artikel berhasil dihapus', null);
   }
 
+  async toggleBookmark(userId: string, articleId: string) {
+    const result = await this.toggleArticleInteraction(userId, articleId, {
+      table: 'article_bookmarks',
+      addedMessage: 'Artikel berhasil disimpan ke koleksi',
+      removedMessage: 'Artikel dihapus dari koleksi',
+      errorContext: 'status simpan artikel',
+    });
+
+    return ResponseHelper.success(200, result.message, {
+      isBookmarked: result.active,
+      bookmarksCount: result.count,
+    });
+  }
+
+  async toggleLike(userId: string, articleId: string) {
+    const result = await this.toggleArticleInteraction(userId, articleId, {
+      table: 'article_likes',
+      addedMessage: 'Menyukai artikel',
+      removedMessage: 'Batal menyukai artikel',
+      errorContext: 'status suka artikel',
+    });
+
+    return ResponseHelper.success(200, result.message, {
+      isLiked: result.active,
+      likesCount: result.count,
+    });
+  }
+
+  async toggleRepost(userId: string, articleId: string) {
+    const result = await this.toggleArticleInteraction(userId, articleId, {
+      table: 'article_reposts',
+      addedMessage: 'Artikel berhasil dibagikan ulang',
+      removedMessage: 'Repost artikel dibatalkan',
+      errorContext: 'status repost artikel',
+    });
+
+    return ResponseHelper.success(200, result.message, {
+      isReposted: result.active,
+      repostsCount: result.count,
+    });
+  }
+
+  private async assertArticleAccessible(userId: string, articleId: string) {
+    const { data, error } = await this.supabaseService
+      .getAdminClient()
+      .from('articles')
+      .select('id, author_id, status')
+      .eq('id', articleId)
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Gagal memeriksa artikel');
+    }
+
+    if (!data || (data.status !== 'published' && data.author_id !== userId)) {
+      throw new NotFoundException('Artikel tidak ditemukan');
+    }
+
+    return data;
+  }
+
+  private async toggleArticleInteraction(
+    userId: string,
+    articleId: string,
+    config: {
+      table: 'article_bookmarks' | 'article_likes' | 'article_reposts';
+      addedMessage: string;
+      removedMessage: string;
+      errorContext: string;
+    },
+  ): Promise<{ active: boolean; count: number; message: string }> {
+    await this.assertArticleAccessible(userId, articleId);
+
+    const supabase = this.supabaseService.getAdminClient();
+
+    const { data: existing, error: findError } = await supabase
+      .from(config.table)
+      .select('id')
+      .eq('article_id', articleId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (findError) {
+      throw new InternalServerErrorException(
+        `Gagal memeriksa ${config.errorContext}`,
+      );
+    }
+
+    let active: boolean;
+    if (existing) {
+      const { error: deleteError } = await supabase
+        .from(config.table)
+        .delete()
+        .eq('id', existing.id);
+
+      if (deleteError) {
+        throw new InternalServerErrorException(
+          `Gagal memperbarui ${config.errorContext}`,
+        );
+      }
+      active = false;
+    } else {
+      const { error: insertError } = await supabase
+        .from(config.table)
+        .insert({ article_id: articleId, user_id: userId });
+
+      if (insertError) {
+        throw new InternalServerErrorException(
+          `Gagal memperbarui ${config.errorContext}`,
+        );
+      }
+      active = true;
+    }
+
+    const { count, error: countError } = await supabase
+      .from(config.table)
+      .select('id', { count: 'exact', head: true })
+      .eq('article_id', articleId);
+
+    if (countError) {
+      throw new InternalServerErrorException(
+        `Gagal menghitung ${config.errorContext}`,
+      );
+    }
+
+    return {
+      active,
+      count: count ?? 0,
+      message: active ? config.addedMessage : config.removedMessage,
+    };
+  }
+
   encodeCursor(updatedAt: string, id: string): string {
     return Buffer.from(`${updatedAt}|${id}`, 'utf8').toString('base64');
   }

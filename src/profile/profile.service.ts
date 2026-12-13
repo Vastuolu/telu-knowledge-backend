@@ -180,4 +180,68 @@ export class ProfileService {
 
     return ResponseHelper.success(200, 'Profil berhasil dihapus', null);
   }
+
+  async toggleFollow(userId: string, targetProfileId: string) {
+    if (userId === targetProfileId) {
+      throw new BadRequestException('Tidak dapat mengikuti diri sendiri.');
+    }
+
+    const supabase = this.supabaseService.getAdminClient();
+
+    const { data: targetProfile, error: profileError } = await supabase
+      .from('profiles')
+      .select('id, display_name')
+      .eq('id', targetProfileId)
+      .maybeSingle();
+
+    if (profileError) {
+      throw new InternalServerErrorException('Gagal memeriksa profil target');
+    }
+
+    if (!targetProfile) {
+      throw new NotFoundException('Profil tidak ditemukan');
+    }
+
+    const { data: existing, error: findError } = await supabase
+      .from('follows')
+      .select('id')
+      .eq('follower_id', userId)
+      .eq('following_id', targetProfileId)
+      .maybeSingle();
+
+    if (findError) {
+      throw new InternalServerErrorException('Gagal memeriksa status follow');
+    }
+
+    let isFollowing: boolean;
+    if (existing) {
+      const { error: deleteError } = await supabase
+        .from('follows')
+        .delete()
+        .eq('id', existing.id);
+
+      if (deleteError) {
+        throw new InternalServerErrorException('Gagal membatalkan follow');
+      }
+      isFollowing = false;
+    } else {
+      const { error: insertError } = await supabase.from('follows').insert({
+        follower_id: userId,
+        following_id: targetProfileId,
+      });
+
+      if (insertError) {
+        throw new InternalServerErrorException('Gagal mengikuti profil');
+      }
+      isFollowing = true;
+    }
+
+    return ResponseHelper.success(
+      200,
+      isFollowing
+        ? `Mengikuti ${targetProfile.display_name}`
+        : `Batal mengikuti ${targetProfile.display_name}`,
+      { isFollowing },
+    );
+  }
 }

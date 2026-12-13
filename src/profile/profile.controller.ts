@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -70,5 +71,14 @@ export class ProfileController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.profileService.deleteProfile(user.id, id);
+  }
+
+  @Post(':id/follow')
+  @HttpCode(200)
+  toggleFollow(
+    @GetUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.profileService.toggleFollow(user.id, id);
   }
 }

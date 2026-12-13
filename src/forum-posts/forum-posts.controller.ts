@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -62,5 +63,31 @@ export class ForumPostsController {
     @Param('postId', ParseUUIDPipe) postId: string,
   ) {
     return this.forumPostsService.deletePost(user.id, postId);
+  }
+
+  @Post('forum-posts/:postId/repost')
+  @HttpCode(200)
+  toggleRepost(
+    @GetUser() user: User,
+    @Param('postId', ParseUUIDPipe) postId: string,
+  ) {
+    return this.forumPostsService.toggleRepost(user.id, postId);
+  }
+
+  @Get('forum-posts/:postId/repost/status')
+  getRepostStatus(
+    @GetUser() user: User,
+    @Param('postId', ParseUUIDPipe) postId: string,
+  ) {
+    return this.forumPostsService.getRepostStatus(user.id, postId);
+  }
+
+  @Post('forum-posts/:postId/like')
+  @HttpCode(200)
+  toggleLike(
+    @GetUser() user: User,
+    @Param('postId', ParseUUIDPipe) postId: string,
+  ) {
+    return this.forumPostsService.toggleLike(user.id, postId);
   }
 }
