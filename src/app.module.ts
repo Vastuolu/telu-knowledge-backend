@@ -11,6 +11,7 @@ import { UploadsModule } from './uploads/uploads.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { ProfileModule } from './profile/profile.module.js';
 import { ForumsModule } from './forums/forums.module.js';
+import { ForumPostsModule } from './forum-posts/forum-posts.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
@@ -37,6 +38,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     AiModule,
     ProfileModule,
     ForumsModule,
+    ForumPostsModule,
   ],
   controllers: [AppController],
   providers: [
