@@ -52,6 +52,8 @@ export function configureApp(app: NestExpressApplication): void {
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
+  app.enableShutdownHooks();
+
   configureApp(app);
 
   if (isSwaggerEnabled()) {
