@@ -15,6 +15,8 @@ import { ForumPostsModule } from './forum-posts/forum-posts.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ForumCommentsModule } from './forum-comments/forum-comments.module.js';
 import { FollowsModule } from './follows/follows.module.js';
+import { ProfilesModule } from './profiles/profiles.module.js';
+import { JoinedForumsModule } from './joined-forums/joined-forums.module.js';
 
 @Module({
   imports: [
@@ -38,7 +40,9 @@ import { FollowsModule } from './follows/follows.module.js';
     ArticlesModule,
     UploadsModule,
     AiModule,
+    ProfilesModule,
     ProfileModule,
+    JoinedForumsModule,
     ForumsModule,
     ForumPostsModule,
     ForumCommentsModule,
