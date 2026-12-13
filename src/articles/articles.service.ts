@@ -144,6 +144,99 @@ export class ArticlesService {
     });
   }
 
+  async getArticleFeed(userId: string, limit?: number) {
+    const parsedLimit = Number(limit);
+    const safeLimit = Number.isFinite(parsedLimit)
+      ? Math.min(Math.max(Math.trunc(parsedLimit), 1), 50)
+      : 20;
+
+    const supabase = this.supabaseService.getAdminClient();
+
+    const { data, error } = await supabase
+      .from('articles')
+      .select(ARTICLE_SUMMARY_SELECT)
+      .eq('status', 'published')
+      .order('published_at', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .limit(safeLimit);
+
+    if (error) {
+      throw new InternalServerErrorException('Gagal mengambil feed artikel');
+    }
+
+    const rows = (data ?? []) as unknown as ArticleRow[];
+    if (rows.length === 0) {
+      return ResponseHelper.success(200, 'Feed artikel berhasil diambil', []);
+    }
+
+    const articleIds = rows.map((row) => row.id);
+    const [{ data: likes }, { data: bookmarks }, { data: reposts }] =
+      await Promise.all([
+        supabase
+          .from('article_likes')
+          .select('article_id, user_id')
+          .in('article_id', articleIds),
+        supabase
+          .from('article_bookmarks')
+          .select('article_id, user_id')
+          .in('article_id', articleIds),
+        supabase
+          .from('article_reposts')
+          .select('article_id, user_id')
+          .in('article_id', articleIds),
+      ]);
+
+    const indexStats = (
+      list: Array<{ article_id: string; user_id: string }> | null,
+    ) => {
+      const counts = new Map<string, number>();
+      const mine = new Set<string>();
+      for (const item of list ?? []) {
+        counts.set(item.article_id, (counts.get(item.article_id) ?? 0) + 1);
+        if (item.user_id === userId) {
+          mine.add(item.article_id);
+        }
+      }
+      return { counts, mine };
+    };
+
+    const likeStats = indexStats(likes);
+    const bookmarkStats = indexStats(bookmarks);
+    const repostStats = indexStats(reposts);
+
+    const items = rows.map((row) => {
+      const summary = this.mapToArticleSummaryDto(row);
+      return {
+        ...summary,
+        topic: 'Umum',
+        topicSlug: null,
+        author: {
+          ...summary.author,
+          displayName: summary.author.displayName ?? 'Civitas Tel-U',
+          avatarColor: '#E53E3E',
+        },
+        stats: {
+          likesCount: likeStats.counts.get(row.id) ?? 0,
+          commentsCount: 0,
+          repostsCount: repostStats.counts.get(row.id) ?? 0,
+          bookmarksCount: bookmarkStats.counts.get(row.id) ?? 0,
+        },
+        isLiked: likeStats.mine.has(row.id),
+        isBookmarked: bookmarkStats.mine.has(row.id),
+        isReposted: repostStats.mine.has(row.id),
+      };
+    });
+
+    return ResponseHelper.success(200, 'Feed artikel berhasil diambil', items);
+  }
+
+  async getArticleComments(userId: string, articleId: string) {
+    await this.assertArticleAccessible(userId, articleId);
+    return ResponseHelper.success(200, 'Daftar komentar berhasil diambil', {
+      comments: [],
+    });
+  }
+
   async getArticleById(userId: string, articleId: string) {
     const { data, error } = await this.supabaseService
       .getAdminClient()
@@ -375,6 +468,138 @@ export class ArticlesService {
     }
 
     return ResponseHelper.success(200, 'Artikel berhasil dihapus', null);
+  }
+
+  async toggleBookmark(userId: string, articleId: string) {
+    const result = await this.toggleArticleInteraction(userId, articleId, {
+      table: 'article_bookmarks',
+      addedMessage: 'Artikel berhasil disimpan ke koleksi',
+      removedMessage: 'Artikel dihapus dari koleksi',
+      errorContext: 'status simpan artikel',
+    });
+
+    return ResponseHelper.success(200, result.message, {
+      isBookmarked: result.active,
+      bookmarksCount: result.count,
+    });
+  }
+
+  async toggleLike(userId: string, articleId: string) {
+    const result = await this.toggleArticleInteraction(userId, articleId, {
+      table: 'article_likes',
+      addedMessage: 'Menyukai artikel',
+      removedMessage: 'Batal menyukai artikel',
+      errorContext: 'status suka artikel',
+    });
+
+    return ResponseHelper.success(200, result.message, {
+      isLiked: result.active,
+      likesCount: result.count,
+    });
+  }
+
+  async toggleRepost(userId: string, articleId: string) {
+    const result = await this.toggleArticleInteraction(userId, articleId, {
+      table: 'article_reposts',
+      addedMessage: 'Artikel berhasil dibagikan ulang',
+      removedMessage: 'Repost artikel dibatalkan',
+      errorContext: 'status repost artikel',
+    });
+
+    return ResponseHelper.success(200, result.message, {
+      isReposted: result.active,
+      repostsCount: result.count,
+    });
+  }
+
+  private async assertArticleAccessible(userId: string, articleId: string) {
+    const { data, error } = await this.supabaseService
+      .getAdminClient()
+      .from('articles')
+      .select('id, author_id, status')
+      .eq('id', articleId)
+      .maybeSingle();
+
+    if (error) {
+      throw new InternalServerErrorException('Gagal memeriksa artikel');
+    }
+
+    if (!data || (data.status !== 'published' && data.author_id !== userId)) {
+      throw new NotFoundException('Artikel tidak ditemukan');
+    }
+
+    return data;
+  }
+
+  private async toggleArticleInteraction(
+    userId: string,
+    articleId: string,
+    config: {
+      table: 'article_bookmarks' | 'article_likes' | 'article_reposts';
+      addedMessage: string;
+      removedMessage: string;
+      errorContext: string;
+    },
+  ): Promise<{ active: boolean; count: number; message: string }> {
+    await this.assertArticleAccessible(userId, articleId);
+
+    const supabase = this.supabaseService.getAdminClient();
+
+    const { data: existing, error: findError } = await supabase
+      .from(config.table)
+      .select('id')
+      .eq('article_id', articleId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (findError) {
+      throw new InternalServerErrorException(
+        `Gagal memeriksa ${config.errorContext}`,
+      );
+    }
+
+    let active: boolean;
+    if (existing) {
+      const { error: deleteError } = await supabase
+        .from(config.table)
+        .delete()
+        .eq('id', existing.id);
+
+      if (deleteError) {
+        throw new InternalServerErrorException(
+          `Gagal memperbarui ${config.errorContext}`,
+        );
+      }
+      active = false;
+    } else {
+      const { error: insertError } = await supabase
+        .from(config.table)
+        .insert({ article_id: articleId, user_id: userId });
+
+      if (insertError) {
+        throw new InternalServerErrorException(
+          `Gagal memperbarui ${config.errorContext}`,
+        );
+      }
+      active = true;
+    }
+
+    const { count, error: countError } = await supabase
+      .from(config.table)
+      .select('id', { count: 'exact', head: true })
+      .eq('article_id', articleId);
+
+    if (countError) {
+      throw new InternalServerErrorException(
+        `Gagal menghitung ${config.errorContext}`,
+      );
+    }
+
+    return {
+      active,
+      count: count ?? 0,
+      message: active ? config.addedMessage : config.removedMessage,
+    };
   }
 
   encodeCursor(updatedAt: string, id: string): string {

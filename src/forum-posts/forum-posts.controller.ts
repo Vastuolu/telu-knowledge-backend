@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -32,13 +33,13 @@ export class ForumPostsController {
   }
 
   @Get('forums/:forumId/posts')
-  listPosts(@Param('forumId') forumId: string) {
-    return this.forumPostsService.listPosts(forumId);
+  listPosts(@GetUser() user: User, @Param('forumId') forumId: string) {
+    return this.forumPostsService.listPosts(forumId, user.id);
   }
 
   @Get('forum-posts')
-  listAllPosts() {
-    return this.forumPostsService.listAllPosts();
+  listAllPosts(@GetUser() user: User) {
+    return this.forumPostsService.listAllPosts(user.id);
   }
 
   @Get('forum-posts/reposted')
@@ -47,10 +48,11 @@ export class ForumPostsController {
   }
 
   @Get('forum-posts/:postId')
-
-  @Get('forum-posts/:postId')
-  getPost(@Param('postId', ParseUUIDPipe) postId: string) {
-    return this.forumPostsService.getPost(postId);
+  getPost(
+    @GetUser() user: User,
+    @Param('postId', ParseUUIDPipe) postId: string,
+  ) {
+    return this.forumPostsService.getPost(postId, user.id);
   }
 
   @Patch('forum-posts/:postId')
@@ -69,5 +71,31 @@ export class ForumPostsController {
     @Param('postId', ParseUUIDPipe) postId: string,
   ) {
     return this.forumPostsService.deletePost(user.id, postId);
+  }
+
+  @Post('forum-posts/:postId/repost')
+  @HttpCode(200)
+  toggleRepost(
+    @GetUser() user: User,
+    @Param('postId', ParseUUIDPipe) postId: string,
+  ) {
+    return this.forumPostsService.toggleRepost(user.id, postId);
+  }
+
+  @Get('forum-posts/:postId/repost/status')
+  getRepostStatus(
+    @GetUser() user: User,
+    @Param('postId', ParseUUIDPipe) postId: string,
+  ) {
+    return this.forumPostsService.getRepostStatus(user.id, postId);
+  }
+
+  @Post('forum-posts/:postId/like')
+  @HttpCode(200)
+  toggleLike(
+    @GetUser() user: User,
+    @Param('postId', ParseUUIDPipe) postId: string,
+  ) {
+    return this.forumPostsService.toggleLike(user.id, postId);
   }
 }

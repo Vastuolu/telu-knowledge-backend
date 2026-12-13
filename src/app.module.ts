@@ -41,8 +41,6 @@ import { FollowsModule } from './follows/follows.module.js';
     ProfileModule,
     ForumsModule,
     ForumPostsModule,
-    ForumPostsModule,
-    ForumCommentsModule,
     ForumCommentsModule,
     FollowsModule,
   ],
