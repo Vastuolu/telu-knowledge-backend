@@ -91,6 +91,7 @@ Agar fitur autentikasi dan pengiriman email berjalan sempurna, lakukan langkah-l
    - Buka menu **SQL Editor** di Supabase Dashboard.
    - Jalankan seluruh isi skema dari [`docs/db/001_profiles_articles.sql`](docs/db/001_profiles_articles.sql) untuk membuat tabel `profiles` dan `articles`, trigger sinkronisasi user auth ke profil, indeks query, serta kebijakan Row Level Security (RLS).
    - Lanjutkan dengan [`docs/db/002_forums_posts.sql`](docs/db/002_forums_posts.sql) untuk membuat tabel `forums` dan `forum_posts` beserta trigger `updated_at`, indeks, dan RLS.
+   - (Opsional, khusus demo/pengembangan) Jalankan [`docs/db/003_seed_forums_demo.sql`](docs/db/003_seed_forums_demo.sql) untuk mengisi 6 forum demo yang ID dan slug-nya cocok dengan data komunitas mock frontend, sehingga create/list postingan bisa langsung diuji dari UI.
 
 ---
 
