@@ -7,12 +7,12 @@ import { throwDbError } from '../common/helpers/db-error.helper.js';
 type ForumRole = 'owner' | 'moderator' | 'member';
 
 interface MembershipRow {
-  community_id: string;
+  forum_id: string;
   role: string;
   joined_at: string;
 }
 
-interface CommunityRow {
+interface ForumRow {
   id: string;
   name: string;
   description: string | null;
@@ -44,8 +44,8 @@ export class JoinedForumsService {
   /** GET /communities/joined -> forum (komunitas) yang diikuti user, join terbaru dulu. */
   async listJoined(user: User) {
     const { data: memberships, error } = await this.db
-      .from('community_members')
-      .select('community_id, role, joined_at')
+      .from('forum_members')
+      .select('forum_id, role, joined_at')
       .eq('user_id', user.id)
       .order('joined_at', { ascending: false })
       .limit(MAX_JOINED_FORUMS);
@@ -56,27 +56,27 @@ export class JoinedForumsService {
       return ResponseHelper.success(200, 'Daftar forum yang diikuti berhasil diambil', []);
     }
 
-    const { data: communityRows, error: communitiesError } = await this.db
-      .from('communities')
+    const { data: forumRows, error: forumsError } = await this.db
+      .from('forums')
       .select('id, name, description, member_count')
-      .in('id', rows.map((r) => r.community_id));
-    if (communitiesError) throwDbError(this.logger, 'mengambil data forum', communitiesError);
+      .in('id', rows.map((r) => r.forum_id));
+    if (forumsError) throwDbError(this.logger, 'mengambil data forum', forumsError);
 
-    const communities = new Map(
-      ((communityRows ?? []) as CommunityRow[]).map((c) => [c.id, c]),
+    const forums = new Map(
+      ((forumRows ?? []) as ForumRow[]).map((forum) => [forum.id, forum]),
     );
 
     const items = rows
-      .filter((r) => communities.has(r.community_id))
+      .filter((r) => forums.has(r.forum_id))
       .map((r) => {
-        const c = communities.get(r.community_id) as CommunityRow;
+        const forum = forums.get(r.forum_id) as ForumRow;
         return {
-          id: c.id,
-          title: c.name,
-          description: c.description ?? '',
-          activeMemberCount: formatMemberCount(c.member_count ?? 0),
+          id: forum.id,
+          title: forum.name,
+          description: forum.description ?? '',
+          activeMemberCount: formatMemberCount(forum.member_count ?? 0),
           isFollowing: true,
-          href: `/communities/${c.id}`,
+          href: `/communities/${forum.id}`,
           role: toForumRole(r.role),
           joinedAt: r.joined_at,
         };
