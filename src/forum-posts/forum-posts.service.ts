@@ -104,7 +104,7 @@ export class ForumPostsService {
     );
   }
 
-    async listRepostedPosts(userId: string) {
+      async listRepostedPosts(userId: string) {
     const reposts = await this.prisma.forumPostRepost.findMany({
       where: { userId },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -115,9 +115,9 @@ export class ForumPostsService {
       200,
       'Daftar postingan yang di-repost berhasil diambil',
       reposts.map((repost) => ({
-        ...this.toDto(repost.post),
-        isReposted: true,
+        repostId: repost.id,
         repostedAt: repost.createdAt.toISOString(),
+        post: { ...this.toDto(repost.post), isReposted: true },
       })),
     );
   }

@@ -6,7 +6,7 @@ import { ResponseHelper } from '../common/helpers/response.helper.js';
 export class FollowsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getFollowing(profileId: string) {
+    async getFollowing(profileId: string, viewerId: string) {
     const profile = await this.prisma.profile.findUnique({
       where: { id: profileId },
       select: { id: true },
@@ -25,13 +25,30 @@ export class FollowsService {
       },
     });
 
+    const ids = follows.map((f) => f.following.id);
+    const viewerFollows =
+      profileId === viewerId
+        ? new Set(ids)
+        : new Set(
+            (
+              await this.prisma.follow.findMany({
+                where: { followerId: viewerId, followingId: { in: ids } },
+                select: { followingId: true },
+              })
+            ).map((f) => f.followingId),
+          );
+
     return ResponseHelper.success(
       200,
       'Daftar pengguna yang diikuti berhasil diambil',
       follows.map((f) => ({
         id: f.following.id,
         displayName: f.following.displayName,
+        username: null,
         avatarUrl: f.following.avatarUrl,
+        avatarColor: '#E53E3E',
+        bio: '',
+        isFollowing: viewerFollows.has(f.following.id),
         followedAt: f.createdAt.toISOString(),
       })),
     );
