@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider            = "prisma-client"
   output              = "../src/generated/prisma"
@@ -13,4 +8,92 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+model Article {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authorId           String    @map("author_id") @db.Uuid
+  title              String    @default("")
+  subtitle           String    @default("")
+  coverImageUrl      String?   @map("cover_image_url")
+  content            Json      @default("{\"type\": \"doc\", \"content\": []}")
+  excerpt            String    @default("")
+  readingTimeMinutes Int       @default(1) @map("reading_time_minutes")
+  status             String    @default("draft")
+  slug               String?   @unique
+  publishedAt        DateTime? @map("published_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  author Profile @relation(fields: [authorId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([authorId, status, updatedAt(sort: Desc), id(sort: Desc)], map: "articles_author_status_idx")
+  @@index([publishedAt(sort: Desc)], map: "articles_published_idx")
+  @@map("articles")
+}
+
+model Profile {
+  id          String   @id @db.Uuid
+  displayName String   @map("display_name")
+  avatarUrl   String?  @map("avatar_url")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  articles   Article[]
+  forums     Forum[]     @relation("ForumCreator")
+  forumPosts ForumPost[] @relation("ForumPostAuthor")
+
+  @@map("profiles")
+}
+
+model Forum {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  creatorId   String   @map("creator_id") @db.Uuid
+  name        String
+  slug        String   @unique
+  description String   @default("")
+  category    String   @default("Umum")
+  visibility  String   @default("publik")
+  avatarUrl   String?  @map("avatar_url")
+  avatarColor String   @default("#EA5753") @map("avatar_color")
+  bannerUrl   String?  @map("banner_url")
+  memberCount Int      @default(0) @map("member_count")
+  postCount   Int      @default(0) @map("post_count")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  creator Profile     @relation("ForumCreator", fields: [creatorId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  posts   ForumPost[]
+
+  @@index([creatorId])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@map("forums")
+}
+
+model ForumPost {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  forumId       String   @map("forum_id") @db.Uuid
+  authorId      String   @map("author_id") @db.Uuid
+  title         String
+  content       String
+  callout       String?
+  coverImageUrl String?  @map("cover_image_url")
+  imageCaption  String?  @map("image_caption")
+  flair         String?
+  tags          String[] @default([])
+  status        String   @default("aktif")
+  isHighlighted Boolean  @default(false) @map("is_highlighted")
+  score         Int      @default(0)
+  likesCount    Int      @default(0) @map("likes_count")
+  commentsCount Int      @default(0) @map("comments_count")
+  repostsCount  Int      @default(0) @map("reposts_count")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  forum  Forum   @relation(fields: [forumId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  author Profile @relation("ForumPostAuthor", fields: [authorId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([forumId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([authorId])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@map("forum_posts")
 }
