@@ -185,6 +185,28 @@ export class ArticlesController {
     return this.articlesService.getMyArticles(user.id, query);
   }
 
+  @Get('feed')
+  @ApiOperation({
+    summary: 'Ambil feed artikel publik',
+    description:
+      'Mengambil daftar artikel terpublikasi terbaru beserta statistik interaksi pengguna.',
+  })
+  getArticleFeed(@GetUser() user: User, @Query('limit') limit?: string) {
+    const parsedLimit = limit ? Number(limit) : undefined;
+    return this.articlesService.getArticleFeed(user.id, parsedLimit);
+  }
+
+  @Get(':id/comments')
+  @ApiOperation({
+    summary: 'Ambil daftar komentar artikel',
+  })
+  getArticleComments(
+    @GetUser() user: User,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.articlesService.getArticleComments(user.id, id);
+  }
+
   @Get(':id')
   @ApiOperation({
     summary: 'Ambil detail artikel berdasarkan ID',

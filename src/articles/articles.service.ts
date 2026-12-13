@@ -144,6 +144,99 @@ export class ArticlesService {
     });
   }
 
+  async getArticleFeed(userId: string, limit?: number) {
+    const parsedLimit = Number(limit);
+    const safeLimit = Number.isFinite(parsedLimit)
+      ? Math.min(Math.max(Math.trunc(parsedLimit), 1), 50)
+      : 20;
+
+    const supabase = this.supabaseService.getAdminClient();
+
+    const { data, error } = await supabase
+      .from('articles')
+      .select(ARTICLE_SUMMARY_SELECT)
+      .eq('status', 'published')
+      .order('published_at', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .limit(safeLimit);
+
+    if (error) {
+      throw new InternalServerErrorException('Gagal mengambil feed artikel');
+    }
+
+    const rows = (data ?? []) as unknown as ArticleRow[];
+    if (rows.length === 0) {
+      return ResponseHelper.success(200, 'Feed artikel berhasil diambil', []);
+    }
+
+    const articleIds = rows.map((row) => row.id);
+    const [{ data: likes }, { data: bookmarks }, { data: reposts }] =
+      await Promise.all([
+        supabase
+          .from('article_likes')
+          .select('article_id, user_id')
+          .in('article_id', articleIds),
+        supabase
+          .from('article_bookmarks')
+          .select('article_id, user_id')
+          .in('article_id', articleIds),
+        supabase
+          .from('article_reposts')
+          .select('article_id, user_id')
+          .in('article_id', articleIds),
+      ]);
+
+    const indexStats = (
+      list: Array<{ article_id: string; user_id: string }> | null,
+    ) => {
+      const counts = new Map<string, number>();
+      const mine = new Set<string>();
+      for (const item of list ?? []) {
+        counts.set(item.article_id, (counts.get(item.article_id) ?? 0) + 1);
+        if (item.user_id === userId) {
+          mine.add(item.article_id);
+        }
+      }
+      return { counts, mine };
+    };
+
+    const likeStats = indexStats(likes);
+    const bookmarkStats = indexStats(bookmarks);
+    const repostStats = indexStats(reposts);
+
+    const items = rows.map((row) => {
+      const summary = this.mapToArticleSummaryDto(row);
+      return {
+        ...summary,
+        topic: 'Umum',
+        topicSlug: null,
+        author: {
+          ...summary.author,
+          displayName: summary.author.displayName ?? 'Civitas Tel-U',
+          avatarColor: '#E53E3E',
+        },
+        stats: {
+          likesCount: likeStats.counts.get(row.id) ?? 0,
+          commentsCount: 0,
+          repostsCount: repostStats.counts.get(row.id) ?? 0,
+          bookmarksCount: bookmarkStats.counts.get(row.id) ?? 0,
+        },
+        isLiked: likeStats.mine.has(row.id),
+        isBookmarked: bookmarkStats.mine.has(row.id),
+        isReposted: repostStats.mine.has(row.id),
+      };
+    });
+
+    return ResponseHelper.success(200, 'Feed artikel berhasil diambil', items);
+  }
+
+  async getArticleComments(userId: string, articleId: string) {
+    await this.assertArticleAccessible(userId, articleId);
+    return ResponseHelper.success(200, 'Daftar komentar berhasil diambil', {
+      comments: [],
+    });
+  }
+
   async getArticleById(userId: string, articleId: string) {
     const { data, error } = await this.supabaseService
       .getAdminClient()

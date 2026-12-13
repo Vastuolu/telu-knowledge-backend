@@ -97,6 +97,105 @@ export class ForumsService {
     });
   }
 
+  async getJoinedForums(userId: string) {
+    const supabase = this.supabaseService.getAdminClient();
+
+    const { data: memberships, error: memberError } = await supabase
+      .from('forum_members')
+      .select('forum_id, role, joined_at')
+      .eq('user_id', userId)
+      .order('joined_at', { ascending: false });
+
+    if (memberError) {
+      throw new InternalServerErrorException(
+        'Gagal mengambil forum yang diikuti',
+      );
+    }
+
+    const rows = memberships ?? [];
+    if (rows.length === 0) {
+      return ResponseHelper.success(
+        200,
+        'Daftar forum yang diikuti berhasil diambil',
+        [],
+      );
+    }
+
+    const forumIds = rows.map((m) => m.forum_id);
+    const { data: forums, error: forumError } = await supabase
+      .from('forums')
+      .select('id, name, slug, description, member_count')
+      .in('id', forumIds);
+
+    if (forumError) {
+      throw new InternalServerErrorException('Gagal mengambil detail forum');
+    }
+
+    const forumMap = new Map((forums ?? []).map((f) => [f.id, f]));
+
+    const items = rows
+      .map((m) => {
+        const f = forumMap.get(m.forum_id);
+        if (!f) return null;
+        return {
+          id: f.id,
+          title: f.name,
+          description: f.description ?? '',
+          activeMemberCount: `${f.member_count ?? 0} anggota`,
+          isFollowing: true,
+          href: `/communities/${f.slug || f.id}`,
+          role: m.role as 'owner' | 'moderator' | 'member',
+          joinedAt: m.joined_at,
+        };
+      })
+      .filter(Boolean);
+
+    return ResponseHelper.success(
+      200,
+      'Daftar forum yang diikuti berhasil diambil',
+      items,
+    );
+  }
+
+  async getForumRecommendations(userId: string) {
+    const supabase = this.supabaseService.getAdminClient();
+
+    const [{ data: forums, error }, { data: memberships }] = await Promise.all([
+      supabase
+        .from('forums')
+        .select('id, name, slug, description, member_count')
+        .order('member_count', { ascending: false })
+        .order('created_at', { ascending: false })
+        .limit(6),
+      supabase
+        .from('forum_members')
+        .select('forum_id')
+        .eq('user_id', userId),
+    ]);
+
+    if (error) {
+      throw new InternalServerErrorException(
+        'Gagal mengambil rekomendasi forum',
+      );
+    }
+
+    const joinedSet = new Set((memberships ?? []).map((m) => m.forum_id));
+    const items = (forums ?? []).map((f) => ({
+      id: f.id,
+      title: f.name,
+      description: f.description ?? '',
+      activeMemberCount: `${f.member_count ?? 0} anggota`,
+      isFollowing: joinedSet.has(f.id),
+      href: `/communities/${f.slug || f.id}`,
+    }));
+
+    return ResponseHelper.success(
+      200,
+      'Rekomendasi forum berhasil diambil',
+      items,
+    );
+  }
+
   async getForumById(id: string) {
     const supabase = this.supabaseService.getAdminClient();
 

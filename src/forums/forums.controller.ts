@@ -36,6 +36,16 @@ export class ForumsController {
     return this.forumsService.getAllForums();
   }
 
+  @Get('joined')
+  getJoinedForums(@GetUser() user: User) {
+    return this.forumsService.getJoinedForums(user.id);
+  }
+
+  @Get('recommendations')
+  getForumRecommendations(@GetUser() user: User) {
+    return this.forumsService.getForumRecommendations(user.id);
+  }
+
   @Get(':id')
   getForumById(@Param('id', ParseUUIDPipe) id: string) {
     return this.forumsService.getForumById(id);

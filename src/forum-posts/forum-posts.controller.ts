@@ -33,18 +33,26 @@ export class ForumPostsController {
   }
 
   @Get('forums/:forumId/posts')
-  listPosts(@Param('forumId') forumId: string) {
-    return this.forumPostsService.listPosts(forumId);
+  listPosts(@GetUser() user: User, @Param('forumId') forumId: string) {
+    return this.forumPostsService.listPosts(forumId, user.id);
   }
 
   @Get('forum-posts')
-  listAllPosts() {
-    return this.forumPostsService.listAllPosts();
+  listAllPosts(@GetUser() user: User) {
+    return this.forumPostsService.listAllPosts(user.id);
   }
 
   @Get('forum-posts/:postId')
-  getPost(@Param('postId', ParseUUIDPipe) postId: string) {
-    return this.forumPostsService.getPost(postId);
+  getPost(
+    @GetUser() user: User,
+    @Param('postId', ParseUUIDPipe) postId: string,
+  ) {
+    return this.forumPostsService.getPost(postId, user.id);
+  }
+
+  @Get('forum-posts/:postId/comments')
+  getPostComments(@Param('postId', ParseUUIDPipe) postId: string) {
+    return this.forumPostsService.getPostComments(postId);
   }
 
   @Patch('forum-posts/:postId')

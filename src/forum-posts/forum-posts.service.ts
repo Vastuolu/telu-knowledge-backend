@@ -80,7 +80,7 @@ export class ForumPostsService {
     );
   }
 
-  async listPosts(forumIdOrSlug: string) {
+  async listPosts(forumIdOrSlug: string, userId?: string) {
     const forum = await this.findForumOrFail(forumIdOrSlug);
     const posts = await this.prisma.forumPost.findMany({
       where: { forumId: forum.id },
@@ -88,34 +88,63 @@ export class ForumPostsService {
       include: POST_INCLUDE,
     });
 
+    const flags = await this.getViewerInteractionFlags(
+      userId,
+      posts.map((p) => p.id),
+    );
+
     return ResponseHelper.success(
       200,
       'Daftar postingan berhasil diambil',
-      posts.map((post) => this.toDto(post)),
+      posts.map((post) =>
+        this.toDto(post, {
+          isLiked: flags.likedPostIds.has(post.id),
+          isReposted: flags.repostedPostIds.has(post.id),
+        }),
+      ),
     );
   }
 
-  async listAllPosts() {
+  async listAllPosts(userId?: string) {
     const posts = await this.prisma.forumPost.findMany({
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       include: POST_INCLUDE,
     });
 
+    const flags = await this.getViewerInteractionFlags(
+      userId,
+      posts.map((p) => p.id),
+    );
+
     return ResponseHelper.success(
       200,
       'Daftar postingan forum berhasil diambil',
-      posts.map((post) => this.toDto(post)),
+      posts.map((post) =>
+        this.toDto(post, {
+          isLiked: flags.likedPostIds.has(post.id),
+          isReposted: flags.repostedPostIds.has(post.id),
+        }),
+      ),
     );
   }
 
-  async getPost(postId: string) {
+  async getPost(postId: string, userId?: string) {
     const post = await this.findPostOrFail(postId);
+    const flags = await this.getViewerInteractionFlags(userId, [post.id]);
 
     return ResponseHelper.success(
       200,
       'Detail postingan berhasil diambil',
-      this.toDto(post),
+      this.toDto(post, {
+        isLiked: flags.likedPostIds.has(post.id),
+        isReposted: flags.repostedPostIds.has(post.id),
+      }),
     );
+  }
+
+  async getPostComments(postId: string) {
+    await this.findPostOrFail(postId);
+    return ResponseHelper.success(200, 'Daftar komentar berhasil diambil', []);
   }
 
   async updatePost(userId: string, postId: string, dto: UpdateForumPostDto) {
@@ -337,7 +366,35 @@ export class ForumPostsService {
     }
   }
 
-  private toDto(post: ForumPostWithRelations): ForumPostDto {
+  private async getViewerInteractionFlags(
+    userId: string | undefined,
+    postIds: string[],
+  ): Promise<{ likedPostIds: Set<string>; repostedPostIds: Set<string> }> {
+    if (!userId || postIds.length === 0) {
+      return { likedPostIds: new Set(), repostedPostIds: new Set() };
+    }
+
+    const [likes, reposts] = await Promise.all([
+      this.prisma.forumPostLike.findMany({
+        where: { userId, postId: { in: postIds } },
+        select: { postId: true },
+      }),
+      this.prisma.forumPostRepost.findMany({
+        where: { userId, postId: { in: postIds } },
+        select: { postId: true },
+      }),
+    ]);
+
+    return {
+      likedPostIds: new Set(likes.map((item) => item.postId)),
+      repostedPostIds: new Set(reposts.map((item) => item.postId)),
+    };
+  }
+
+  private toDto(
+    post: ForumPostWithRelations,
+    viewerFlags?: { isLiked: boolean; isReposted: boolean },
+  ): ForumPostDto {
     return {
       id: post.id,
       forumId: post.forumId,
@@ -356,8 +413,8 @@ export class ForumPostsService {
       likesCount: post.likesCount,
       commentsCount: post.commentsCount,
       repostsCount: post.repostsCount,
-      isReposted: false,
-      isLiked: false,
+      isReposted: viewerFlags?.isReposted ?? false,
+      isLiked: viewerFlags?.isLiked ?? false,
       createdAt: post.createdAt.toISOString(),
       updatedAt: post.updatedAt.toISOString(),
       author: {
