@@ -14,6 +14,7 @@ import { ForumsModule } from './forums/forums.module.js';
 import { ForumPostsModule } from './forum-posts/forum-posts.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ForumCommentsModule } from './forum-comments/forum-comments.module.js';
+import { FollowsModule } from './follows/follows.module.js';
 
 @Module({
   imports: [
@@ -42,6 +43,8 @@ import { ForumCommentsModule } from './forum-comments/forum-comments.module.js';
     ForumPostsModule,
     ForumPostsModule,
     ForumCommentsModule,
+    ForumCommentsModule,
+    FollowsModule,
   ],
   controllers: [AppController],
   providers: [
