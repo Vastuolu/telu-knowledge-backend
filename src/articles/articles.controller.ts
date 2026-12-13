@@ -15,6 +15,7 @@ import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiInternalServerErrorResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -34,6 +35,8 @@ import {
   INTERNAL_SERVER_ERROR_EXAMPLE,
 } from '../common/swagger/api-response.dto.js';
 import { ArticlesService } from './articles.service.js';
+import { CommentsService } from './comments.service.js';
+import { RepostsService } from './reposts.service.js';
 import { CreateArticleDto } from './dto/create-article.dto.js';
 import { UpdateArticleDto } from './dto/update-article.dto.js';
 import { GetMyArticlesQueryDto } from './dto/get-my-articles-query.dto.js';
@@ -44,6 +47,16 @@ import {
   PublishArticleResponseDto,
   UpdateArticleResponseDto,
 } from './dto/article-response.dto.js';
+import {
+  CommentListResponseDto,
+  CommentResponseDto,
+  CreateCommentDto,
+  DeleteCommentResponseDto,
+  UpdateCommentDto,
+} from './dto/article-comment.dto.js';
+import {
+  ToggleRepostResponseDto,
+} from './dto/article-repost.dto.js';
 
 const UNAUTHORIZED_EXAMPLES = {
   missingToken: {
@@ -98,7 +111,11 @@ const ARTICLE_NOT_FOUND_EXAMPLE = {
 })
 @Controller('articles')
 export class ArticlesController {
-  constructor(private readonly articlesService: ArticlesService) {}
+  constructor(
+    private readonly articlesService: ArticlesService,
+    private readonly commentsService: CommentsService,
+    private readonly repostsService: RepostsService,
+  ) {}
 
   @Post()
   @ApiOperation({
@@ -182,6 +199,71 @@ export class ArticlesController {
     return this.articlesService.getMyArticles(user.id, query);
   }
 
+  // ─── COMMENTS ───
+  @Get(':id/comments')
+  @ApiOperation({ summary: 'Daftar komentar artikel' })
+  @ApiOkResponse({ type: CommentListResponseDto })
+  @ApiNotFoundResponse({ description: 'Artikel tidak ditemukan' })
+  listComments(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @GetUser() user: User,
+  ) {
+    return this.commentsService.list(id, user);
+  }
+
+  @Post(':id/comments')
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  @ApiOperation({ summary: 'Tambah komentar / balasan' })
+  @ApiCreatedResponse({ type: CommentResponseDto })
+  addComment(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: CreateCommentDto,
+    @GetUser() user: User,
+  ) {
+    return this.commentsService.create(id, dto, user);
+  }
+
+  @Patch(':id/comments/:commentId')
+  @ApiOperation({ summary: 'Sunting komentar milik sendiri' })
+  @ApiOkResponse({ type: CommentResponseDto })
+  @ApiForbiddenResponse({ description: 'Bukan pemilik komentar' })
+  @ApiNotFoundResponse()
+  updateComment(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('commentId', new ParseUUIDPipe()) commentId: string,
+    @Body() dto: UpdateCommentDto,
+    @GetUser() user: User,
+  ) {
+    return this.commentsService.update(id, commentId, dto, user);
+  }
+
+  @Delete(':id/comments/:commentId')
+  @ApiOperation({ summary: 'Hapus komentar milik sendiri (cascade replies)' })
+  @ApiOkResponse({ type: DeleteCommentResponseDto })
+  @ApiForbiddenResponse()
+  @ApiNotFoundResponse()
+  deleteComment(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('commentId', new ParseUUIDPipe()) commentId: string,
+    @GetUser() user: User,
+  ) {
+    return this.commentsService.delete(id, commentId, user);
+  }
+
+  // ─── REPOSTS ───
+  @Post(':id/repost')
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @ApiOperation({ summary: 'Toggle repost artikel' })
+  @ApiOkResponse({ type: ToggleRepostResponseDto })
+  @ApiNotFoundResponse()
+  toggleRepost(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @GetUser() user: User,
+  ) {
+    return this.repostsService.toggle(id, user);
+  }
+
+  // ─── ARTICLE DETAILS (Must remain below the above specific routes) ───
   @Get(':id')
   @ApiOperation({
     summary: 'Ambil detail artikel berdasarkan ID',
@@ -354,4 +436,3 @@ export class ArticlesController {
     return this.articlesService.deleteArticle(user.id, id);
   }
 }
-
