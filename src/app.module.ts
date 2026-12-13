@@ -13,6 +13,7 @@ import { ProfileModule } from './profile/profile.module.js';
 import { ForumsModule } from './forums/forums.module.js';
 import { ForumPostsModule } from './forum-posts/forum-posts.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { ForumCommentsModule } from './forum-comments/forum-comments.module.js';
 
 @Module({
   imports: [
@@ -39,6 +40,8 @@ import { PrismaModule } from './prisma/prisma.module.js';
     ProfileModule,
     ForumsModule,
     ForumPostsModule,
+    ForumPostsModule,
+    ForumCommentsModule,
   ],
   controllers: [AppController],
   providers: [
